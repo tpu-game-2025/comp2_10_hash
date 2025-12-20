@@ -66,6 +66,7 @@ void finalize(hash* h)
 	free(h->nodes);
 	h->nodes = NULL;
 	h->max_size = 0;
+
 }
 
 // keyの値を見てノードを追加する(追加できなかったらfalseを返す)
