@@ -1,6 +1,7 @@
-﻿#define WIN32_LEAN_AND_MEAN             // Windows ヘッダーからほとんど使用されていない部分を除外する
-#include "Windows.h"                    // Windows API の機能定義
+﻿#define WIN32_LEAN_AND_MEAN
+#include "Windows.h"
 #include <stdlib.h>
+#include <string.h>
 
 #include "../include/lib_func.h"
 
@@ -14,8 +15,20 @@ static unsigned int get_hash(const hash* h, unsigned int key)
 	if (h == NULL) return ~0;
 	if (key == ~0) return ~0;
 
-	// ToDo: ハッシュ関数としてhash_funcを使った
-	// オープンアドレス法によるハッシュ値を求める
+	unsigned int start = hash_func(key, h->max_size);
+
+	// オープンアドレス法（線形探索）
+	for (unsigned int i = 0; i < h->max_size; i++) {
+		unsigned int idx = (start + i) % h->max_size;
+
+		// 空き、または同じキーを発見
+		if (h->nodes[idx].key == ~0 ||
+			h->nodes[idx].key == key) {
+			return idx;
+		}
+	}
+
+	// 一周しても見つからない
 	return ~0;
 }
 
@@ -50,24 +63,45 @@ void finalize(hash* h)
 	h->max_size = 0;
 }
 
-// keyの値を見てノードを追加する(追加できなかったらfalseを返す)
+// keyの値を見てノードを追加する
 bool add(hash* h, unsigned int key, const char* value)
 {
 	if (h == NULL) return false;
 	if (h->max_size == ~0) return false;
-	if (key == ~0) return NULL;
+	if (key == ~0) return false;
 
-	// ToDo: ハッシュ関数としてhash_funcを使った
-	// オープンアドレス法によりキーを追加
-	return false;
+	unsigned int idx = get_hash(h, key);
+	if (idx == ~0) return false;
+
+	h->nodes[idx].key = key;
+	strcpy_s(h->nodes[idx].value,
+		sizeof(h->nodes[idx].value),
+		value);
+	return true;
 }
 
-// keyの値を見てノードを検索して、値を取得する(なければNULLを返す)
+// keyの値を見てノードを検索して、値を取得する
 const char* get(const hash* h, unsigned int key)
 {
+	if (h == NULL) return NULL;
 	if (key == ~0) return NULL;
 
-	// ToDo: keyから値が格納されている場所を求め、値の場所を返す
+	unsigned int start = hash_func(key, h->max_size);
+
+	// オープンアドレス法（線形探索）
+	for (unsigned int i = 0; i < h->max_size; i++) {
+		unsigned int idx = (start + i) % h->max_size;
+
+		// 空きに当たったら存在しない
+		if (h->nodes[idx].key == ~0) {
+			return NULL;
+		}
+
+		if (h->nodes[idx].key == key) {
+			return h->nodes[idx].value;
+		}
+	}
+
 	return NULL;
 }
 
