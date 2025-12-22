@@ -14,8 +14,14 @@ static unsigned int get_hash(const hash* h, unsigned int key)
 	if (h == NULL) return ~0;
 	if (key == ~0) return ~0;
 
-	// ToDo: ハッシュ関数としてhash_funcを使った
-	// オープンアドレス法によるハッシュ値を求める
+	unsigned int base = hash_func(key, h->max_size);
+
+	for (unsigned int i = 0; i < h->max_size; i++) {
+		unsigned int idx = (base + i) % h->max_size;
+
+		if (h->nodes[idx].key == ~0 || h->nodes[idx].key == key) return idx;
+	}
+
 	return ~0;
 }
 
@@ -57,9 +63,13 @@ bool add(hash* h, unsigned int key, const char* value)
 	if (h->max_size == ~0) return false;
 	if (key == ~0) return NULL;
 
-	// ToDo: ハッシュ関数としてhash_funcを使った
-	// オープンアドレス法によりキーを追加
-	return false;
+	unsigned int idx = get_hash(h, key);
+	if (idx == ~0) return false;
+
+	h->nodes[idx].key = key;
+	strcpy_s(h->nodes[idx].value, sizeof(h->nodes[idx].value), value);
+
+	return true;
 }
 
 // keyの値を見てノードを検索して、値を取得する(なければNULLを返す)
@@ -67,7 +77,18 @@ const char* get(const hash* h, unsigned int key)
 {
 	if (key == ~0) return NULL;
 
-	// ToDo: keyから値が格納されている場所を求め、値の場所を返す
+	if (h == NULL) return NULL;
+	
+	unsigned int base = hash_func(key, h->max_size);
+
+	for (unsigned int i = 0; i < h->max_size; i++) {
+		unsigned int idx = (base + i) % h->max_size;
+
+		if (h->nodes[idx].key == ~0) return NULL;
+
+		if (h->nodes[idx].key == key) return h->nodes[idx].value;
+	}
+
 	return NULL;
 }
 
